@@ -1,1 +1,2 @@
 - RSS: RSSHub + FreshRSS
+- Tailscale: connect to another tailnet without affecting host's tailnet
