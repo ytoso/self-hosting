@@ -1,20 +1,16 @@
-name: yutong
-
 services:
     rsshub:
-        # two ways to enable Playwright:
-        # * comment out marked lines, then use this image instead: diygod/rsshub:chromium-bundled
-        # * (consumes more disk space and memory) leave everything unchanged
-        image: diygod/rsshub # or ghcr.io/diygod/rsshub
+        image: diygod/rsshub
         restart: always
+        container_name: rsshub
         ports:
-            - '1200:1200'
+            - '1200:443'
         environment:
             NODE_ENV: production
+            PORT: 443
             CACHE_TYPE: redis
             REDIS_URL: 'redis://redis:6379/'
             PLAYWRIGHT_CDP_ENDPOINT: 'ws://browserless:3000?token=${BROWSERLESS_TOKEN:-rsshub}' # marked
-            # Credentials live in .env (git-ignored). See .env.example.
             TWITTER_USERNAME: '${TWITTER_USERNAME:-}'
             TWITTER_PASSWORD: '${TWITTER_PASSWORD:-}'
             TWITTER_AUTH_TOKEN: '${TWITTER_AUTH_TOKEN:-}'
@@ -23,7 +19,7 @@ services:
             GITHUB_ACCESS_TOKEN: '${GITHUB_ACCESS_TOKEN:-}'
             ZHIHU_COOKIES: '${ZHIHU_COOKIES:-}'
         healthcheck:
-            test: ['CMD', 'curl', '-f', 'http://localhost:1200/healthz']
+            test: ['CMD', 'curl', '-f', 'http://localhost:443/healthz']
             interval: 30s
             timeout: 10s
             retries: 3
@@ -34,6 +30,7 @@ services:
     browserless: # marked
         image: ghcr.io/browserless/chromium # marked
         restart: always # marked
+        container_name: rsshub-browserless
         environment: # marked
             TOKEN: '${BROWSERLESS_TOKEN:-rsshub}' # marked
         ulimits: # marked
@@ -49,6 +46,7 @@ services:
     redis:
         image: redis:alpine
         restart: always
+        container_name: rsshub-redis
         volumes:
             - redis-data:/data
         healthcheck:
@@ -60,31 +58,32 @@ services:
 
     freshrss:
       image: freshrss/freshrss:latest
+      ports:
+        - '8080:80'
       container_name: freshrss
+      hostname: freshrss
       restart: unless-stopped
-
       logging:
         options:
           max-size: 10m
-
-      ports:
-        - "127.0.0.1:8080:80"
-
       volumes:
-        - freshrss_data:/var/www/FreshRSS/data
-        - freshrss_extensions:/var/www/FreshRSS/extensions
-
-    mistral-proxy:
-      # Built from ./mistral-proxy so the nginx config is part of the image
-      # instead of being bind-mounted from a Windows path. See
-      # mistral-proxy/Dockerfile for the full story.
-      build: ./mistral-proxy
-      image: yutong/mistral-proxy:local
-      restart: always
+        - freshrss-data:/var/www/FreshRSS/data
+        - freshrss-extensions:/var/www/FreshRSS/extensions
       environment:
-        TZ: Asia/Tokyo
+        TZ: Asia/Shanghai
+        CRON_MIN: '3,33'
+        TRUSTED_PROXY: 172.16.0.1/12 192.168.0.1/16
+        # rsshub:443 (RSSHub now listens on 443); 198.18.0.0/15 covers mihomo/Clash fake-IP DNS
+        INTERNAL_HOST_ALLOWLIST: 'rsshub:443 198.18.0.0/15'
+      healthcheck:
+        test: ["CMD", "cli/health.php"]
+        timeout: 10s
+        start_period: 60s
+        start_interval: 11s
+        interval: 75s
+        retries: 3
 
 volumes:
     redis-data:
-    freshrss_data:
-    freshrss_extensions:
+    freshrss-data:
+    freshrss-extensions:
