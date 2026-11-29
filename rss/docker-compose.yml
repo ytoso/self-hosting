@@ -4,10 +4,10 @@ services:
         restart: always
         container_name: rsshub
         ports:
-            - '1200:443'
+            - '1200:80'
         environment:
             NODE_ENV: production
-            PORT: 443
+            PORT: 80
             CACHE_TYPE: redis
             REDIS_URL: 'redis://redis:6379/'
             PLAYWRIGHT_CDP_ENDPOINT: 'ws://browserless:3000?token=${BROWSERLESS_TOKEN:-rsshub}' # marked
@@ -19,7 +19,7 @@ services:
             GITHUB_ACCESS_TOKEN: '${GITHUB_ACCESS_TOKEN:-}'
             ZHIHU_COOKIES: '${ZHIHU_COOKIES:-}'
         healthcheck:
-            test: ['CMD', 'curl', '-f', 'http://localhost:443/healthz']
+            test: ['CMD', 'curl', '-f', 'http://localhost:80/healthz']
             interval: 30s
             timeout: 10s
             retries: 3
@@ -73,8 +73,8 @@ services:
         TZ: Asia/Shanghai
         CRON_MIN: '3,33'
         TRUSTED_PROXY: 172.16.0.1/12 192.168.0.1/16
-        # rsshub:443 (RSSHub now listens on 443); 198.18.0.0/15 covers mihomo/Clash fake-IP DNS
-        INTERNAL_HOST_ALLOWLIST: 'rsshub:443 198.18.0.0/15'
+        # rsshub:80 (RSSHub now listens on 80); 198.18.0.0/15 covers mihomo/Clash fake-IP DNS
+        INTERNAL_HOST_ALLOWLIST: 'rsshub:80 198.18.0.0/15'
       healthcheck:
         test: ["CMD", "cli/health.php"]
         timeout: 10s
